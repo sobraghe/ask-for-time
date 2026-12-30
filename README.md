@@ -22,6 +22,10 @@ The three parts talk through your MQTT broker. The console encrypts the notifica
 
 ## How it works
 
+![From the request to the answer, in four steps](docs/flow.png)
+
+*Demo data. The notification is an illustration: its look depends on the phone.*
+
 1. The child opens the app and chooses 5, 10, 15, 20, 30 minutes or 1 hour.
 2. The parents' phones receive a notification.
 3. A parent taps it, chooses how many minutes to give, or declines.

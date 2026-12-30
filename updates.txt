@@ -1,2 +1,2 @@
 # Read by the app: channel, version, size and SHA-256 of Ask-for-Time.nro in that release.
-# Empty until the first public release.
+stable 0.4.0 410641 ce3a543ae885b75dd7c4e61119156c602f79d96ae16867498d7b18d9ff5c905e

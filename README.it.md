@@ -22,6 +22,10 @@ Le tre parti si parlano attraverso il tuo broker MQTT. La notifica, invece, la m
 
 ## Come funziona
 
+![Dalla richiesta alla risposta, in quattro passaggi](docs/flow-it.png)
+
+*Dati di esempio. La notifica è un'illustrazione: l'aspetto dipende dal telefono.*
+
 1. Il bambino apre l'app e sceglie 5, 10, 15, 20, 30 minuti o 1 ora.
 2. Ai telefoni dei genitori arriva una notifica.
 3. Un genitore la tocca, sceglie quanti minuti dare oppure rifiuta.
