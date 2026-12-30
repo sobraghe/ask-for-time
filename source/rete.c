@@ -7,16 +7,24 @@
 #include <netdb.h>
 #include <sys/socket.h>
 
-EsitoRete rete_apri(Result* rc) {
+static int s_usi;
+bool rete_socket(bool acceso) {
+    if (acceso) { if (!s_usi && R_FAILED(socketInitializeDefault())) return false; s_usi++; }
+    else if (s_usi && !--s_usi) socketExit();
+    return true;
+}
+bool rete_in_linea(void) {
     NifmInternetConnectionStatus s = 0; NifmInternetConnectionType c = 0; u32 f = 0;
-    *rc = nifmInitialize(NifmServiceType_User);
-    if (R_SUCCEEDED(*rc)) { *rc = nifmGetInternetConnectionStatus(&c, &f, &s); nifmExit(); }
-    if (R_FAILED(*rc) || s != NifmInternetConnectionStatus_Connected) return RETE_SENZA;
-    *rc = socketInitializeDefault(); if (R_FAILED(*rc)) return RETE_ERRORE;
-    *rc = sslInitialize(1); if (R_FAILED(*rc)) { socketExit(); return RETE_ERRORE; }
+    Result rc = nifmInitialize(NifmServiceType_User); if (R_FAILED(rc)) return false;
+    rc = nifmGetInternetConnectionStatus(&c, &f, &s); nifmExit(); return R_SUCCEEDED(rc) && s == NifmInternetConnectionStatus_Connected;
+}
+EsitoRete rete_apri(Result* rc) {
+    *rc = ERR_LOCALE; if (!rete_in_linea()) return RETE_SENZA;
+    if (!rete_socket(true)) return RETE_ERRORE;
+    *rc = sslInitialize(1); if (R_FAILED(*rc)) { rete_socket(false); return RETE_ERRORE; }
     return RETE_OK;
 }
-void rete_chiudi(void) { sslExit(); socketExit(); }
+void rete_chiudi(void) { sslExit(); rete_socket(false); }
 
 // --- HTTPS con il servizio ssl della console: certificato e nome del server sempre verificati ---
 static int collega(const char* host) {

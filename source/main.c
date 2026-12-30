@@ -6,7 +6,8 @@
 //   <prefisso>/<id>/asktime/answer/set    {"schema":1,"id":"…","ok":true,"minutes":30}   pannello -> app
 //   <prefisso>/<id>/asktime/c<i>/set      {"schema":1,"k":"…","i":0,"n":5,"d":"…"}       pannello -> app
 // I messaggi verso l'app stanno in 256 byte: i telefoni da avvisare arrivano a pezzi, k e' l'impronta del testo intero.
-// Licenza GPLv3 o successiva (usa bl_relay di JigSawFr).
+// Se l'agente non offre quel servizio (PlayGuard 1.4.0), canale.c si collega da solo al broker con le stesse regole.
+// Licenza GPLv3 o successiva (usa boreale-link di JigSawFr).
 #include <switch.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +18,7 @@
 #include <unistd.h>
 #include "invio.h"
 #include "aggiorna.h"
-#include "bl_relay_nx.h"
+#include "canale.h"
 
 #define CARTELLA "sdmc:/config/ask-for-time"
 #define VECCHIA "sdmc:/config/asktime"           // nome usato fino alla 0.3
@@ -101,7 +102,7 @@ static bool campo(const char* j, const char* nome, char* out, size_t cap) {
     size_t n = strcspn(p, s ? "\"\\" : ",}"); if (n >= cap || (s && p[n] != '"')) return false;
     memcpy(out, p, n); out[n] = 0; return true;
 }
-static bool manda(const char* sotto, const char* t, bool ritenuto) { return R_SUCCEEDED(bl_relay_publish(sotto, t, strlen(t), ritenuto)); }
+static bool manda(const char* sotto, const char* t, bool ritenuto) { return canale_manda(sotto, t, ritenuto); }
 static void stato_app(bool aperta) {
     char t[260], e[120]; size_t q = 0; e[0] = 0;
     for (int i = 0; i < g_c.n; i++) if (g_c.disp[i].esito) q += snprintf(e + q, sizeof e - q, "%s%08x:%d", q ? "," : "", impronta(g_c.disp[i].url, strlen(g_c.disp[i].url)), g_c.disp[i].esito);
@@ -109,7 +110,7 @@ static void stato_app(bool aperta) {
     manda("app", t, true);
 }
 static bool g_risposto; static int g_chiesti;             // minuti chiesti, se il genitore ne ha dati altri
-static bool online(void) { BlRelayStatus s; return R_SUCCEEDED(bl_relay_status(&s)) && s.online; }
+static bool online(void) { return canale_in_linea(); }
 static void attesa(const char* t);
 // Un pezzo della configurazione. Quando c'e' tutta si salva, e i telefoni nuovi ricevono subito una notifica di conferma.
 static bool pezzo_conf(const char* j) {
@@ -127,13 +128,11 @@ static bool pezzo_conf(const char* j) {
     stato_app(true); return true;
 }
 static bool ricevi(void) {                                  // vero se e' cambiato qualcosa sullo schermo
-    static BlRelayInOrder o; bool c_e = false, cambia = false;
-    for (int i = 0; i < 8 && R_SUCCEEDED(bl_relay_pop_order(&o, &c_e)) && c_e; i++) {
-        char j[BL_RELAY_ORDER_MAX + 1], a[160]; if (o.payload_len >= sizeof j) continue;
-        memcpy(j, o.payload, o.payload_len); j[o.payload_len] = 0;
+    char sotto[64], j[257], a[160]; bool cambia = false;
+    for (int i = 0; i < 8 && canale_prendi(sotto, sizeof sotto, j, sizeof j); i++) {
         if (!campo(j, "schema", a, sizeof a) || strcmp(a, "1")) continue;
-        if (o.sub[0] == 'c') { if (pezzo_conf(j)) cambia = true;
-        } else if (!strcmp(o.sub, "answer/set") && in_attesa()) {
+        if (sotto[0] == 'c') { if (pezzo_conf(j)) cambia = true;
+        } else if (!strcmp(sotto, "answer/set") && in_attesa()) {
             if (!campo(j, "id", a, sizeof a) || strcmp(a, g_r.id) || !campo(j, "ok", a, sizeof a)) continue;
             g_r.esito = !strcmp(a, "true") ? 1 : 2; g_chiesti = g_r.minuti; if (campo(j, "minutes", a, sizeof a) && atoi(a) > 0 && atoi(a) <= 180) g_r.minuti = atoi(a);
             salva_richiesta(); stato_app(true); cambia = true; g_risposto = true;
@@ -244,7 +243,7 @@ static bool chiedi(int minuti) {
     if (!manda("request", t, true)) { g_r = prima; g_fallita = true; return true; }
     salva_richiesta(); stato_app(true);
     // Si aspetta che l'agente la consegni.
-    for (int i = 0; i < 25; i++) { BlRelayStatus s; if (R_FAILED(bl_relay_status(&s)) || !s.outbox) break; pausa(200); }
+    for (int i = 0; i < 25 && canale_in_coda(); i++) pausa(200);
     g_nota_ok = false;
     if (g_c.n) {
         char m[260]; int ok = 0; snprintf(m, sizeof m, "{\"t\":\"ask\",\"m\":%d,\"n\":\"%s\",\"c\":\"%s\",\"q\":\"%s\"}", minuti, g_c.nome, g_console, g_r.id);
@@ -279,9 +278,14 @@ static void sposta(int dx, int dy) {
     g_fuoco = k;
 }
 
-static bool apri(void) { if (bl_relay_connected()) return true; BlRelayHelloReply h; if (!bl_relay_open("asktime", VERSIONE, &h, NULL)) return false; snprintf(g_console, sizeof g_console, "%.8s", h.console_id); stato_app(true); return true; }
+static EsitoCanale apri(void) {
+    static char prima[160]; if (canale_aperto()) return CANALE_OK;
+    EsitoCanale e = canale_apri(g_console); if (e == CANALE_OK) stato_app(true);
+    if (strcmp(prima, canale_nota())) { snprintf(prima, sizeof prima, "%s", canale_nota()); scrivi_file("link-last.txt", prima); }   // per la diagnosi
+    return e;
+}
 static Pagina scegli(void) {
-    if (!apri()) return SENZA_AGENTE;
+    EsitoCanale e = apri(); if (e != CANALE_OK) return e == CANALE_NIENTE ? SENZA_AGENTE : SCOLLEGATA;
     if (!online()) return SCOLLEGATA;
     if (in_attesa()) return ATTESA;
     if (g_r.id[0] && !g_r.esito && passati() < 24 * 3600) g_scaduta = true;
@@ -326,18 +330,19 @@ int main(int argc, char** argv) {
             attesa(T(INVIO)); p = !chiedi(k_minuti[i]) ? SCOLLEGATA : g_fallita ? CHIEDI : ATTESA; cambia = true; break;
         }
         // Circa due volte al secondo: messaggi in arrivo, collegamento, minuti che passano.
-        if (giro < 300 && giro % 30 != 29 && bl_relay_connected() && ricevi()) { cambia = true; if (g_risposto && p == ATTESA) p = RISPOSTA; g_risposto = false; }
+        if (giro < 300 && giro % 30 != 29 && canale_aperto() && ricevi()) { cambia = true; if (g_risposto && p == ATTESA) p = RISPOSTA; g_risposto = false; }
         if (++giro % 30 == 0) {
-            if (bl_relay_connected() && ricevi()) { cambia = true; if (g_risposto && p == ATTESA) p = RISPOSTA; g_risposto = false; }
-            fuori = bl_relay_connected() && online() ? 0 : fuori + 1;
+            if (canale_aperto() && ricevi()) { cambia = true; if (g_risposto && p == ATTESA) p = RISPOSTA; g_risposto = false; }
+            fuori = canale_aperto() && online() ? 0 : fuori + 1;
             if (p == CHIEDI && fuori >= 6) { p = scegli(); cambia = true; }
-            else if (p >= SCOLLEGATA && giro % 120 == 0) { Pagina q = scegli(); if (q != p) { p = q; cambia = true; } }
+            else if (p >= SCOLLEGATA && giro % 600 == 0) { Pagina q = scegli(); if (q != p) { p = q; cambia = true; } }
             else if (p == ATTESA && !in_attesa()) { p = scegli(); cambia = true; }
-            else if (p == ATTESA && !bl_relay_connected()) apri();      // l'agente e' ripartito
+            else if (p == ATTESA && !canale_aperto()) apri();      // l'agente e' ripartito
             int n = minuti_da_aspettare(); if (n != m) { m = n; cambia = true; }
         }
         mostra();
     }
-    if (bl_relay_connected()) { stato_app(false); for (int i = 0; i < 10; i++) { BlRelayStatus s; if (R_FAILED(bl_relay_status(&s)) || !s.outbox) break; pausa(100); } bl_relay_close(); }
+    if (canale_aperto()) { stato_app(false); for (int i = 0; i < 10 && canale_in_coda(); i++) pausa(100); }
+    canale_chiudi();
     grafica_chiudi(); return 0;
 }
