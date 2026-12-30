@@ -3,7 +3,7 @@
 # Needs devkitPro (devkitA64, libnx, switch-tools), python3 and zip. Every NX_* variable can be overridden.
 set -e
 cd "$(dirname "$0")"; ROOT=$PWD; OUT=$ROOT/build; TMP=$OUT/tmp; mkdir -p "$TMP"
-VERSION=0.4.0; AUTHOR=sobraghe; NAME=Ask-for-Time
+VERSION=0.4.1; AUTHOR=sobraghe; NAME=Ask-for-Time
 
 : "${DEVKITPRO:=/opt/devkitpro}"
 : "${NX_LIBNX:=$DEVKITPRO/libnx}"
@@ -15,7 +15,7 @@ ARCH="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE"
 nx_link() { o=$1; shift; "$NX_CC" -specs="$NX_LIBNX/switch.specs" $ARCH -Wl,--gc-sections "$@" -L"$NX_LIBNX/lib" -lnx -lm -o "$o"; }
 
 OBJ=""
-for f in main invio rete aggiorna grafica bl_relay bl_relay_nx bl_app bl_kv uecc/uECC; do
+for f in main invio rete aggiorna grafica canale bl_relay bl_relay_nx bl_app bl_kv bl_link_conf bl_net bl_trace mqtt_client mqtt_packet uecc/uECC; do
     o="$TMP/$(basename "$f").o"; "$NX_CC" $NX_CFLAGS -DVERSIONE="\"$VERSION\"" -Isource -c "source/$f.c" -o "$o"; OBJ="$OBJ $o"
 done
 $NX_LINK "$TMP/app.elf" $OBJ

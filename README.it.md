@@ -34,7 +34,7 @@ Le tre parti si parlano attraverso il tuo broker MQTT. La notifica, invece, la m
 ## Che cosa serve
 
 - Nintendo Switch con [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)
-- PlayGuard con l'accesso remoto funzionante. Provato con: [DA VERIFICARE: 1.5.0]
+- PlayGuard 1.4.0 o successivo con l'accesso remoto funzionante. Provato con la 1.4.0 e con una versione di sviluppo della 1.5.0 [DA VERIFICARE: 1.5.0]. Con la 1.4.0 il collegamento non deve usare TLS
 - Il pannello di controllo parentale, dalla versione [DA VERIFICARE]
 
 ## Installazione
@@ -57,7 +57,7 @@ Ripeti il passo 2 per ogni telefono, poi riapri l'app con il pannello aperto.
 
 - La notifica contiene il nome della console nel pannello e i minuti chiesti. La console la cifra per ogni telefono (Web Push): Google, Apple o Mozilla la consegnano senza poterla leggere. Non c'è nessun'altra app e nessun altro server.
 - La richiesta passa anche dal tuo broker MQTT, come tutti i messaggi di PlayGuard.
-- L'app non contiene il token del broker e non legge né cambia il controllo parentale.
+- L'app non contiene il token del broker e non legge né cambia il controllo parentale. Con PlayGuard 1.4.0, il cui agente non offre il collegamento alle altre app, legge le impostazioni del broker dal file di PlayGuard sulla scheda SD e si collega da sola. Non le copia e non le mostra.
 - Sulla scheda SD scrive solo in `config/ask-for-time`. Non condividere `notify.txt`: contiene la chiave per mandare notifiche ai tuoi telefoni.
 
 ## Compilazione
@@ -74,7 +74,7 @@ Usalo a tuo rischio. È un progetto indipendente, non affiliato a Nintendo e non
 
 [GPLv3 o successiva](LICENSE). Di sobraghe.
 
-- [boreale-link](https://github.com/boreale-labs/boreale-link) di JigSawFr (GPLv3 o successiva): i file `bl_*`, usati per parlare con l'agente di PlayGuard
+- [boreale-link](https://github.com/boreale-labs/boreale-link) di JigSawFr (GPLv3 o successiva): i file `bl_*` e `mqtt_*`, usati per parlare con l'agente di PlayGuard e con il broker
 - [micro-ecc](https://github.com/kmackay/micro-ecc) di Kenneth MacKay (BSD 2-Clause), in `source/uecc`
 - [stb_truetype](https://github.com/nothings/stb) di Sean Barrett (pubblico dominio / MIT)
 - [libnx](https://github.com/switchbrew/libnx) di switchbrew e collaboratori (ISC)

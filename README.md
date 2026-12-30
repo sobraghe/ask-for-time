@@ -34,7 +34,7 @@ The three parts talk through your MQTT broker. The console encrypts the notifica
 ## Requirements
 
 - Nintendo Switch with [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)
-- PlayGuard with remote access working. Tested on: [TO CHECK: 1.5.0]
+- PlayGuard 1.4.0 or later with remote access working. Tested on 1.4.0 and on a development build of 1.5.0 [TO CHECK: 1.5.0]. With 1.4.0 the link must not use TLS
 - The parental control panel, version [TO CHECK] or later
 
 ## Install
@@ -57,7 +57,7 @@ Repeat step 2 for every phone, then open the app again with the panel open.
 
 - The notification contains the console's name in the panel and the minutes asked for. The console encrypts it for each phone (Web Push), so Google, Apple or Mozilla deliver it without being able to read it. No other app or server is involved.
 - The request also goes through your MQTT broker, like every PlayGuard message.
-- The app does not contain the broker's token and does not read or change the parental controls.
+- The app does not contain the broker's token and does not read or change the parental controls. With PlayGuard 1.4.0, whose agent does not offer its link to other apps, it reads the broker's settings from PlayGuard's own file on the SD card and connects by itself. It does not copy or show them.
 - On the SD card it writes only to `config/ask-for-time`. Do not share `notify.txt`: it holds the key to send notifications to your phones.
 
 ## Build
@@ -74,7 +74,7 @@ Use it at your own risk. This is an independent project, not affiliated with Nin
 
 [GPLv3 or later](LICENSE). By sobraghe.
 
-- [boreale-link](https://github.com/boreale-labs/boreale-link) by JigSawFr (GPLv3 or later): the `bl_*` files, used to talk to PlayGuard's agent
+- [boreale-link](https://github.com/boreale-labs/boreale-link) by JigSawFr (GPLv3 or later): the `bl_*` and `mqtt_*` files, used to talk to PlayGuard's agent and to the broker
 - [micro-ecc](https://github.com/kmackay/micro-ecc) by Kenneth MacKay (BSD 2-Clause), in `source/uecc`
 - [stb_truetype](https://github.com/nothings/stb) by Sean Barrett (public domain / MIT)
 - [libnx](https://github.com/switchbrew/libnx) by switchbrew and contributors (ISC)
