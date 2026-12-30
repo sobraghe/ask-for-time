@@ -1,12 +1,24 @@
+> **Private draft, not published yet.** Waiting for PlayGuard 1.5.0, together with the panel.
+
 # Ask for Time
 
 *[Leggi in italiano](README.it.md)*
 
-An app for modded Nintendo Switch consoles that lets a child **ask for more play time**. The parent gets a notification on the phone and answers from the [parental control panel](https://github.com/sobraghe/parental-control-panel): accept, give a different amount, or decline.
-
-It needs [PlayGuard](https://github.com/boreale-labs/PlayGuard) by [JigSawFr](https://github.com/JigSawFr), with its remote access connected. PlayGuard does the parental controls: this app can only ask.
+**A companion app for [PlayGuard](https://github.com/boreale-labs/PlayGuard)** by [JigSawFr](https://github.com/JigSawFr), for modded Nintendo Switch consoles: it lets a child **ask for more play time**. The parent gets a notification on the phone and answers from the [parental control panel](https://github.com/sobraghe/parental-control-panel): accept, give a different amount, or decline.
 
 ![The six amounts to choose from](docs/ask.png)
+
+## Works together with PlayGuard
+
+This app is a companion to PlayGuard, not a parental control of its own: **without PlayGuard and its remote access it does nothing.** Each part has its job:
+
+| Part | What it does |
+|---|---|
+| **[PlayGuard](https://github.com/boreale-labs/PlayGuard)** by [JigSawFr](https://github.com/JigSawFr), on the console | Applies the limits, the bedtime, the blocks and the PIN. Receives the orders through its agent, Boréale. **Required** |
+| **[Parental Control panel](https://github.com/sobraghe/parental-control-panel)**, on your phone or computer | Shows PlayGuard's data and sends it your orders. **Required** to answer the requests |
+| **Ask for Time (this app)**, on the console | Lets your child ask for more time. It can only ask: you decide in the panel, and PlayGuard adds the time |
+
+The three parts talk through your MQTT broker. The console encrypts the notification and sends it straight to your phone. This is an independent project: for PlayGuard's own questions and problems, go to [its page](https://github.com/boreale-labs/PlayGuard).
 
 ## How it works
 

@@ -1,12 +1,24 @@
+> **Bozza privata, non ancora pubblicata.** Aspetta PlayGuard 1.5.0, insieme al pannello.
+
 # Ask for Time
 
 *[Read in English](README.md)*
 
-Un'app per console Nintendo Switch modificate con cui un bambino può **chiedere altro tempo di gioco**. Il genitore riceve una notifica sul telefono e risponde dal [pannello di controllo parentale](https://github.com/sobraghe/parental-control-panel): accetta, dà un tempo diverso oppure rifiuta.
-
-Serve [PlayGuard](https://github.com/boreale-labs/PlayGuard) di [JigSawFr](https://github.com/JigSawFr), con l'accesso remoto collegato. Il controllo parentale lo fa PlayGuard: questa app può solo chiedere.
+**Un'app che affianca [PlayGuard](https://github.com/boreale-labs/PlayGuard)** di [JigSawFr](https://github.com/JigSawFr), per console Nintendo Switch modificate: con questa un bambino può **chiedere altro tempo di gioco**. Il genitore riceve una notifica sul telefono e risponde dal [pannello di controllo parentale](https://github.com/sobraghe/parental-control-panel): accetta, dà un tempo diverso oppure rifiuta.
 
 ![I sei tempi tra cui scegliere](docs/ask-it.png)
+
+## Lavora insieme a PlayGuard
+
+Questa app affianca PlayGuard e non è un controllo parentale a sé: **senza PlayGuard e il suo accesso remoto non fa niente.** Ogni parte ha il suo compito:
+
+| Parte | Che cosa fa |
+|---|---|
+| **[PlayGuard](https://github.com/boreale-labs/PlayGuard)** di [JigSawFr](https://github.com/JigSawFr), sulla console | Applica i limiti, l'ora della nanna, i blocchi e il PIN. Riceve i comandi tramite il suo agente, Boréale. **Necessario** |
+| **[Pannello Parental Control](https://github.com/sobraghe/parental-control-panel)**, sul telefono o sul computer | Mostra i dati di PlayGuard e gli manda i tuoi comandi. **Necessario** per rispondere alle richieste |
+| **Ask for Time (questa app)**, sulla console | Permette a tuo figlio di chiedere altro tempo. Può solo chiedere: decidi tu dal pannello, e PlayGuard aggiunge il tempo |
+
+Le tre parti si parlano attraverso il tuo broker MQTT. La notifica, invece, la manda la console, cifrata, direttamente al telefono. Questo è un progetto indipendente: per domande e problemi di PlayGuard vai alla [sua pagina](https://github.com/boreale-labs/PlayGuard).
 
 ## Come funziona
 
