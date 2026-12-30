@@ -1,2 +1,64 @@
-# ask-for-time
-Lets a child ask for more play time on a modded Nintendo Switch. Works with PlayGuard and the parental control panel.
+# Ask for Time
+
+*[Leggi in italiano](README.it.md)*
+
+An app for modded Nintendo Switch consoles that lets a child **ask for more play time**. The parent gets a notification on the phone and answers from the [parental control panel](https://github.com/sobraghe/parental-control-panel): accept, give a different amount, or decline.
+
+It needs [PlayGuard](https://github.com/boreale-labs/PlayGuard) by [JigSawFr](https://github.com/JigSawFr), with its remote access connected. PlayGuard does the parental controls: this app can only ask.
+
+![The six amounts to choose from](docs/ask.png)
+
+## How it works
+
+1. The child opens the app and chooses 5, 10, 15, 20, 30 minutes or 1 hour.
+2. The parents' phones receive a notification.
+3. A parent taps it, chooses how many minutes to give, or declines.
+4. The time is added by itself. The app shows the answer if it is still open.
+
+## Requirements
+
+- Nintendo Switch with [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)
+- PlayGuard with remote access working. Tested on: [TO CHECK: 1.5.0]
+- The parental control panel, version [TO CHECK] or later
+
+## Install
+
+1. Extract `Ask-for-Time.zip` to the root of the SD card. The app goes in its own folder: `switch/Ask-for-Time/Ask-for-Time.nro`.
+2. On the phone, open the panel, go to **Advanced › Requests for more time** and tap **Turn on notifications on this device**. On iPhone and iPad, add the panel to the Home Screen first and open it from there.
+3. Leave the panel open and start the app once on the console. The phone receives a confirmation notification.
+
+Repeat step 2 for every phone, then open the app again with the panel open.
+
+## Good to know
+
+- **Ask before the time runs out.** When the console shows the time's up screen, no app can be opened.
+- Opening the app from the HOME menu closes the game that is running: save first.
+- One request every 10 minutes. A request without an answer expires after 3 hours.
+- The app speaks English, Italian, French, German, Spanish, Portuguese and Dutch. It starts in the console's language; press **-** to change it.
+- **Updates** (ZR) looks for a new version here on GitHub, only when you open that page. The file is checked (size and SHA-256) before it replaces the old one.
+
+## Privacy
+
+- The notification contains the console's name in the panel and the minutes asked for. The console encrypts it for each phone (Web Push), so Google, Apple or Mozilla deliver it without being able to read it. No other app or server is involved.
+- The request also goes through your MQTT broker, like every PlayGuard message.
+- The app does not contain the broker's token and does not read or change the parental controls.
+- On the SD card it writes only to `config/ask-for-time`. Do not share `notify.txt`: it holds the key to send notifications to your phones.
+
+## Build
+
+You need devkitPro (devkitA64, libnx, switch-tools), Python 3 and zip. Run `./build.sh`: the files end up in `build/`.
+
+The release files were built with a toolchain assembled from the official newlib, libnx and switch-tools sources. **The default devkitPro settings in `build.sh` have not been tried yet**, so reports are welcome. Code comments are in Italian.
+
+## Disclaimer
+
+Use it at your own risk. This is an independent project, not affiliated with Nintendo and not made or endorsed by PlayGuard's author. Please report its problems here, not to PlayGuard.
+
+## License and credits
+
+[GPLv3 or later](LICENSE). By sobraghe.
+
+- [boreale-link](https://github.com/boreale-labs/boreale-link) by JigSawFr (GPLv3 or later): the `bl_*` files, used to talk to PlayGuard's agent
+- [micro-ecc](https://github.com/kmackay/micro-ecc) by Kenneth MacKay (BSD 2-Clause), in `source/uecc`
+- [stb_truetype](https://github.com/nothings/stb) by Sean Barrett (public domain / MIT)
+- [libnx](https://github.com/switchbrew/libnx) by switchbrew and contributors (ISC)
