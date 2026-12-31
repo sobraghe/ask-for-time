@@ -7,11 +7,12 @@
 #include <netdb.h>
 #include <sys/socket.h>
 
-static int s_usi;
+static int s_usi; static Mutex s_m;                          // lo usano anche insieme: collegamento, notifiche e controllo in sottofondo
 bool rete_socket(bool acceso) {
-    if (acceso) { if (!s_usi && R_FAILED(socketInitializeDefault())) return false; s_usi++; }
+    bool ok = true; mutexLock(&s_m);
+    if (acceso) { if (!s_usi && R_FAILED(socketInitializeDefault())) ok = false; else s_usi++; }
     else if (s_usi && !--s_usi) socketExit();
-    return true;
+    mutexUnlock(&s_m); return ok;
 }
 bool rete_in_linea(void) {
     NifmInternetConnectionStatus s = 0; NifmInternetConnectionType c = 0; u32 f = 0;

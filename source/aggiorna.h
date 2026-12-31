@@ -16,4 +16,5 @@ bool elenco_leggi(char* testo, Elenco* e);                       // modifica il 
 const Versione* aggiornamento(const Elenco* e, bool beta);       // NULL = niente di piu' recente
 EsitoAgg agg_controlla(Elenco* e, Result* rc);
 EsitoAgg agg_scarica(const Versione* v, const char* percorso_nro, void (*avanti)(int per_cento), Result* rc);
+void agg_interrompi(bool si);                                     // da un altro thread: il controllo in corso finisce subito con un errore
 bool nro_sostituisci(const char* percorso, const void* dati, size_t n);   // in main.c

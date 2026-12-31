@@ -17,12 +17,13 @@
 #include "grafica.h"
 #include <unistd.h>
 #include "invio.h"
-#include "aggiorna.h"
+#include "novita.h"
 #include "canale.h"
 
 #define CARTELLA "sdmc:/config/ask-for-time"
 #define VECCHIA "sdmc:/config/asktime"           // nome usato fino alla 0.3
 #define ATTESA_S (10 * 60)          // tra una richiesta e l'altra
+#define MASSIMO 3                   // richieste al giorno
 #define SCADE_S (3 * 3600)          // una richiesta senza risposta non vale piu'
 
 #include "lingue.h"
@@ -44,6 +45,11 @@ s64 __attribute__((noinline)) ora_adesso(void) { return ora_di_rete(); }
 int __attribute__((noinline)) ora_locale(s64 t) {
     TimeCalendarTime c = { 0 }; TimeCalendarAdditionalInfo i;
     return t > 0 && R_SUCCEEDED(timeToCalendarTimeWithMyRule((u64)t, &c, &i)) ? c.hour * 60 + c.minute : -1;
+}
+// Il giorno della console come numero (20261231), per contare le richieste di oggi.
+int __attribute__((noinline)) giorno_locale(s64 t) {
+    TimeCalendarTime c = { 0 }; TimeCalendarAdditionalInfo i;
+    return t > 0 && R_SUCCEEDED(timeToCalendarTimeWithMyRule((u64)t, &c, &i)) ? c.year * 10000 + c.month * 100 + c.day : (int)(t / 86400);
 }
 u32 __attribute__((noinline)) a_caso(void) { return (u32)randomGet64(); }
 void __attribute__((noinline)) pausa(int ms) { svcSleepThread(ms * 1000000ll); }
@@ -75,8 +81,9 @@ bool nro_sostituisci(const char* p, const void* dati, size_t n) {
     if (ok) { unlink(a); ok = !rename(b, a); } else unlink(b);
     return ok;
 }
-static bool beta_scelta(void) { char t[4]; return leggi_file("beta.txt", t, sizeof t); }
-static bool beta_imposta(bool si) { return si ? scrivi_file("beta.txt", "1") : !remove(CARTELLA "/beta.txt"); }
+static int s_beta = -1;                                     // si legge dalla scheda una volta sola
+static bool beta_scelta(void) { char t[4]; if (s_beta < 0) s_beta = leggi_file("beta.txt", t, sizeof t); return s_beta; }
+static bool beta_imposta(bool si) { s_beta = -1; return si ? scrivi_file("beta.txt", "1") : !remove(CARTELLA "/beta.txt"); }
 static void scegli_lingua(void) {
     char c[8]; if (leggi_file("language.txt", c, sizeof c)) for (int i = 0; i < N_LINGUE; i++) if (!strncmp(c, k_codici[i], 2)) { g_l = i; return; }
     switch (lingua_console()) {
@@ -89,14 +96,21 @@ static void scegli_lingua(void) {
         default: g_l = L_EN;
     }
 }
+static int g_giorno, g_fatte;                               // richieste mandate in quel giorno, comunque sia andata la risposta
 static void carica(void) {
     static char t[CONF_MAX + 1];
     if (leggi_file("notify.txt", t, sizeof t) && conf_leggi(&g_c, t)) snprintf(g_chiave, sizeof g_chiave, "%08x", impronta(t, strlen(t)));
     long long q = 0;
     if (!leggi_file("last.txt", t, sizeof t) || sscanf(t, "%11s %d %lld %d", g_r.id, &g_r.minuti, &q, &g_r.esito) != 4) memset(&g_r, 0, sizeof g_r); else g_r.quando = q;
+    if (!leggi_file("today.txt", t, sizeof t) || sscanf(t, "%d %d", &g_giorno, &g_fatte) != 2 || g_fatte < 0) g_giorno = g_fatte = 0;
 }
 static s64 passati(void) { s64 d = ora_adesso() - g_r.quando; return !g_r.id[0] || d < 0 ? SCADE_S : d; }   // orologio tornato indietro: non blocca
 static int minuti_da_aspettare(void) { s64 d = passati(); return d >= ATTESA_S ? 0 : (int)((ATTESA_S - d + 59) / 60); }
+static int rimaste(void) { return giorno_locale(ora_adesso()) != g_giorno ? MASSIMO : g_fatte >= MASSIMO ? 0 : MASSIMO - g_fatte; }
+static void conta_richiesta(void) {
+    int g = giorno_locale(ora_adesso()); char t[40]; if (g != g_giorno) { g_giorno = g; g_fatte = 0; }
+    g_fatte++; snprintf(t, sizeof t, "%d %d\n", g_giorno, g_fatte); scrivi_file("today.txt", t);
+}
 static bool in_attesa(void) { return g_r.id[0] && !g_r.esito && passati() < SCADE_S; }
 
 // --- messaggi ---
@@ -190,7 +204,14 @@ static void avviso(Icona i, Colore c, const char* titolo, const char* t1, const 
     if (t2) riga_adatta(180, 386, 920, 28, 18, c, true, t2, 1);
     if (piccolo) blocco(220, 440, 840, 92, 24, 16, g_t->tenue, false, piccolo, true);
 }
-typedef enum { CHIEDI, ATTESA, RISPOSTA, SCOLLEGATA, SENZA_AGENTE, AGGIORNA } Pagina;
+// Quante richieste restano oggi: scritte e a pallini, pieni quelli ancora disponibili. Restituisce quanto e' largo.
+static int contatore(int dove, int y, int n, bool centro) {
+    char t[80]; snprintf(t, sizeof t, T(RIMASTE), n, MASSIMO); int l = larghezza(t, 24, true), w = l + 48 + MASSIMO * 34, x = centro ? dove - w / 2 : dove - w;
+    riquadro(x, y, w, 52, 26, g_t->carta); riga(x + 24, y + 14, 24, n > 1 ? g_t->testo : g_t->giallo, true, t);
+    for (int i = 0; i < MASSIMO; i++) { int cx = x + l + 40 + i * 34; if (i < n) riquadro(cx, y + 14, 24, 24, 12, n > 1 ? g_t->verde : g_t->giallo); else bordo(cx, y + 14, 24, 24, 12, 3, g_t->tenue); }
+    return w;
+}
+typedef enum { CHIEDI, ATTESA, RISPOSTA, SCOLLEGATA, SENZA_AGENTE, AGGIORNA, AVVISO } Pagina;
 static bool g_nota_ok = true, g_fallita, g_scaduta;
 static Elenco g_elenco; static EsitoAgg g_agg; static char g_agg_rc[16]; static int g_scaricato = -1;
 static void voce(int y, const char* a, const char* b) { riquadro(190, y, 900, 1, 0, g_t->linea); riga_adatta(190, y + 12, 600, 24, 15, g_t->tenue, false, a, 0); riga_adatta(800, y + 12, 290, 24, 15, g_t->testo, true, b, 2); }
@@ -208,13 +229,29 @@ static void pagina_agg(void) {
     if (v) snprintf(b, sizeof b, "%s %s", T(AGG_FAI), v->testo); else snprintf(b, sizeof b, "%s", T(AGG_RIPETI));
     pulsante(200, 612, 520, 76, K_FAI, b, v != NULL); pulsante(760, 612, 320, 76, K_INDIETRO, T(INDIETRO), false); tasto_lingua();
 }
+// All'apertura, se c'e' una versione nuova: una finestra sopra la pagina, con due sole scelte.
+static Pagina g_sotto;
+static void disegna(Pagina p);
+static void finestra_avviso(void) {
+    const Versione* v = aggiornamento(&g_elenco, beta_scelta()); char b[100]; bool beta = v == &g_elenco.beta; if (!v) return;
+    scurisci(); g_npul = 0; riquadro(240, beta ? 170 : 190, 800, beta ? 380 : 340, 26, g_t->carta); int y = beta ? 170 : 190;
+    icona(IC_SCARICA, 640, y + 58, 52, g_t->tinta); riga_adatta(280, y + 102, 720, 34, 20, g_t->testo, true, beta ? T(AGG_C_BETA) : T(AGG_C_E), 1);
+    snprintf(b, sizeof b, "%s: " VERSIONE, T(AGG_QUI)); riga_adatta(280, y + 154, 720, 24, 15, g_t->tenue, false, b, 1);
+    if (beta) riga_adatta(280, y + 192, 720, 22, 14, g_t->tenue, false, T(AGG_INFO2), 1);
+    y += beta ? 260 : 220; snprintf(b, sizeof b, "%s %s", T(AGG_FAI), v->testo);
+    pulsante(280, y, 440, 76, K_FAI, b, true); pulsante(752, y, 248, 76, K_INDIETRO, T(DOPO), false);
+}
 static void disegna(Pagina p) {
+    if (p == AVVISO) { u64 f = g_fuoco, q = g_premuto; g_premuto = 0; disegna(g_sotto); g_fuoco = f; g_premuto = q; finestra_avviso(); return; }
     if (p == AGGIORNA) { g_npul = 0; pagina_agg(); bool c = false; for (int i = 0; i < g_npul; i++) if (g_pul[i].k == g_fuoco) c = true; if (!c) { g_fuoco = K_FAI; disegna(p); } return; }
     char a[40], b[200]; g_npul = 0; quanto(g_r.minuti, a, sizeof a);
-    if (p == CHIEDI) {
+    if (p == CHIEDI && !rimaste()) {
+        snprintf(b, sizeof b, T(FINITE2), MASSIMO); avviso(IC_ORA, g_t->giallo, T(FINITE), b, NULL, NULL); contatore(640, 440, 0, true);
+    } else if (p == CHIEDI) {
         int m = minuti_da_aspettare(); testata();
         riga_adatta(60, 116, 1160, 42, 26, g_t->testo, true, T(DOMANDA), 0);
-        riga_adatta(60, 184, 1160, 26, 16, g_t->tenue, false, T(NOTA), 0);
+        int l = contatore(1220, 172, rimaste(), false), w = 1130 - l; bool una = larghezza(T(NOTA), 21, false) <= w;
+        blocco(60, una ? 184 : 173, w, 52, una ? 26 : 22, 18, g_t->tenue, false, T(NOTA), true);
         for (int i = 0; i < N_MIN; i++) {
             int x = 60 + i % 3 * 400, y = 252 + i / 3 * 164; bool ora = k_minuti[i] == 60; char n[8]; snprintf(n, sizeof n, "%d", ora ? 1 : k_minuti[i]);
             if (m) riquadro(x, y, 360, 140, 22, g_t->carta); else base(x, y, 360, 140, K_MIN(i), PIENO);
@@ -226,7 +263,8 @@ static void disegna(Pagina p) {
     } else if (p == ATTESA) {
         // Fino a quando vale la richiesta, cosi' il bambino sa quando puo' riprovare.
         char h[16], u[160], d[360]; int o = ora_locale(g_r.quando + SCADE_S); u[0] = 0;
-        if (o >= 0) { snprintf(h, sizeof h, "%02d:%02d", o / 60, o % 60); u[0] = ' '; snprintf(u + 1, sizeof u - 1, T(VALE), h); }
+        if (!rimaste()) snprintf(u, sizeof u, " %s", T(ULTIMA));
+        else if (o >= 0) { snprintf(h, sizeof h, "%02d:%02d", o / 60, o % 60); u[0] = ' '; snprintf(u + 1, sizeof u - 1, T(VALE), h); }
         snprintf(d, sizeof d, "%s%s", g_nota_ok ? T(CHIUDI) : g_c.n ? T(NOTIFICA_NO) : T(SENZA_NOTIFICA), u);
         snprintf(b, sizeof b, T(CHIESTI), a); avviso(IC_ORA, g_t->tinta, T(INVIATA), b, T(ASPETTO), d);
     } else if (p == RISPOSTA) {
@@ -247,10 +285,11 @@ static void avanti(int p) { if (p / 10 == g_scaricato) return; g_scaricato = p /
 static bool chiedi(int minuti) {
     char t[160]; const __typeof__(g_r) prima = g_r;
     g_fallita = g_scaduta = false; if (!online()) return false;
+    if (!rimaste()) return true;
     snprintf(g_r.id, sizeof g_r.id, "%08x", a_caso()); g_r.minuti = minuti; g_r.quando = ora_adesso(); g_r.esito = 0;
     snprintf(t, sizeof t, "{\"schema\":1,\"id\":\"%s\",\"minutes\":%d,\"at\":%lld}", g_r.id, minuti, (long long)g_r.quando);
     if (!manda("request", t, true)) { g_r = prima; g_fallita = true; return true; }
-    salva_richiesta(); stato_app(true);
+    salva_richiesta(); conta_richiesta(); stato_app(true);
     // Si aspetta che l'agente la consegni.
     for (int i = 0; i < 25 && canale_in_coda(); i++) pausa(200);
     g_nota_ok = false;
@@ -301,6 +340,13 @@ static Pagina scegli(void) {
     return CHIEDI;
 }
 
+// "Più tardi" vale un giorno per quella versione. Una versione ancora piu' nuova si propone subito.
+static bool rimandata(const Versione* v) {
+    char t[64], n[20]; long long q = 0; if (!leggi_file("later.txt", t, sizeof t) || sscanf(t, "%19s %lld", n, &q) != 2 || strcmp(n, v->testo)) return false;
+    s64 d = ora_adesso() - q; return d >= 0 && d < 24 * 3600;
+}
+static void rimanda(const Versione* v) { char t[64]; snprintf(t, sizeof t, "%s %lld\n", v->testo, (long long)ora_adesso()); scrivi_file("later.txt", t); }
+
 int main(int argc, char** argv) {
     // Dov'e' questo file, per poterlo sostituire con una versione nuova.
     if (argc > 0 && argv[0] && !strncmp(argv[0], "sdmc:/", 6) && strlen(argv[0] + 5) < sizeof g_nro) { struct stat st; if (!stat(argv[0], &st)) strcpy(g_nro, argv[0] + 5); }
@@ -308,7 +354,10 @@ int main(int argc, char** argv) {
     if (!grafica_avvia()) return 1;
     hidInitializeTouchScreen(); scegli_lingua(); g_t = &k_temi[tema_console()];
     padConfigureInput(1, HidNpadStyleSet_NpadStandard); PadState pad; padInitializeDefault(&pad);
-    carica(); Pagina p = scegli(); bool cambia = true; int giro = 0, fuori = 0, m = minuti_da_aspettare();
+    // Una prima schermata subito: collegarsi puo' richiedere qualche istante.
+    testata(); attesa(T(APRO));
+    carica(); Pagina p = scegli(); bool cambia = true; int giro = 0, fuori = 0, m = -1;
+    static Elenco nuovo; bool da_dire = false; novita_avvia();
     while (appletMainLoop()) {
         if (cambia) { disegna(p); cambia = false; }
         padUpdate(&pad); u64 k = padGetButtonsDown(&pad) & 0xffffffffu;
@@ -318,13 +367,23 @@ int main(int argc, char** argv) {
         k |= tocco(&cambia); if (k & (HidNpadButton_Plus | K_RIPROVA | K_LINGUA | K_AGG | K_FAI | K_BETA | K_INDIETRO | K_MIN(0) | K_MIN(1) | K_MIN(2) | K_MIN(3) | K_MIN(4) | K_MIN(5))) g_attendi = true;
         if (k & HidNpadButton_Plus) break;
         if (k & K_LINGUA) { g_l = (g_l + 1) % N_LINGUE; scrivi_file("language.txt", k_codici[g_l]); cambia = true; }
+        // Mai mentre si aspetta una risposta o si sta toccando un pulsante.
+        if (novita_pronta(&nuovo)) da_dire = true;
+        if (da_dire && (p == CHIEDI || p == SCOLLEGATA || p == SENZA_AGENTE) && !g_premuto && !k) {
+            const Versione* v = aggiornamento(&nuovo, beta_scelta()); da_dire = false;
+            if (v && !rimandata(v)) { g_elenco = nuovo; g_agg = AGG_OK; g_sotto = p; p = AVVISO; g_fuoco = K_INDIETRO; g_attendi = true; disegna(p); cambia = false; }
+        }
+        if (p == AVVISO) {
+            if (k & K_FAI) p = AGGIORNA;                     // e lo scarica qui sotto
+            else { if (k & K_INDIETRO) { rimanda(aggiornamento(&g_elenco, beta_scelta())); p = scegli(); cambia = true; } mostra(); continue; }
+        }
         if (p == AGGIORNA) {
             const Versione* v = aggiornamento(&g_elenco, beta_scelta());
             if (k & K_INDIETRO) { p = scegli(); cambia = true; }
             else if (k & K_BETA) { beta_imposta(!beta_scelta()); cambia = true; }
-            else if ((k & K_FAI) && !v) { cerca(); cambia = true; }
+            else if ((k & K_FAI) && !v) { novita_ferma(); cerca(); cambia = true; }
             else if (k & K_FAI) {
-                Result rc = 0; g_scaricato = -1; avanti(0); g_agg = agg_scarica(v, g_nro, avanti, &rc); snprintf(g_agg_rc, sizeof g_agg_rc, "0x%X", rc); cambia = true;
+                Result rc = 0; novita_ferma(); g_scaricato = -1; avanti(0); g_agg = agg_scarica(v, g_nro, avanti, &rc); snprintf(g_agg_rc, sizeof g_agg_rc, "0x%X", rc); cambia = true;
                 if (g_agg == AGG_OK) {
                     static char per[210], arg[214]; snprintf(per, sizeof per, "sdmc:%s", g_nro); snprintf(arg, sizeof arg, "\"%s\"", per);
                     if (envHasNextLoad()) envSetNextLoad(per, arg);
@@ -333,9 +392,9 @@ int main(int argc, char** argv) {
             }
             mostra(); continue;
         }
-        if (k & K_AGG) { p = AGGIORNA; g_fuoco = 0; disegna(p); cerca(); cambia = true; mostra(); continue; }
+        if (k & K_AGG) { p = AGGIORNA; g_fuoco = 0; da_dire = false; disegna(p); novita_ferma(); cerca(); cambia = true; mostra(); continue; }
         if ((k & K_RIPROVA) && (p == SCOLLEGATA || p == SENZA_AGENTE)) { p = scegli(); cambia = true; }
-        if (p == CHIEDI && !minuti_da_aspettare()) for (int i = 0; i < N_MIN; i++) if (k & K_MIN(i)) {
+        if (p == CHIEDI && !minuti_da_aspettare() && rimaste()) for (int i = 0; i < N_MIN; i++) if (k & K_MIN(i)) {
             attesa(T(INVIO)); p = !chiedi(k_minuti[i]) ? SCOLLEGATA : g_fallita ? CHIEDI : ATTESA; cambia = true; break;
         }
         // Circa due volte al secondo: messaggi in arrivo, collegamento, minuti che passano.
@@ -347,11 +406,11 @@ int main(int argc, char** argv) {
             else if (p >= SCOLLEGATA && giro % 600 == 0) { Pagina q = scegli(); if (q != p) { p = q; cambia = true; } }
             else if (p == ATTESA && !in_attesa()) { p = scegli(); cambia = true; }
             else if (p == ATTESA && !canale_aperto()) apri();      // l'agente e' ripartito
-            int n = minuti_da_aspettare(); if (n != m) { m = n; cambia = true; }
+            int n = minuti_da_aspettare() + 100 * rimaste(); if (n != m) { m = n; cambia = true; }
         }
         mostra();
     }
     if (canale_aperto()) { stato_app(false); for (int i = 0; i < 10 && canale_in_coda(); i++) pausa(100); }
-    canale_chiudi();
+    canale_chiudi(); novita_ferma();
     grafica_chiudi(); return 0;
 }
