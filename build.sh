@@ -3,7 +3,7 @@
 # Needs devkitPro (devkitA64, libnx, switch-tools), python3 and zip. Every NX_* variable can be overridden.
 set -e
 cd "$(dirname "$0")"; ROOT=$PWD; OUT=$ROOT/build; TMP=$OUT/tmp; mkdir -p "$TMP"
-VERSION=0.5.0-beta.3; AUTHOR=sobraghe; NAME=Ask-for-Time
+VERSION=0.5.0; AUTHOR=sobraghe; NAME=Ask-for-Time
 
 : "${DEVKITPRO:=/opt/devkitpro}"
 : "${NX_LIBNX:=$DEVKITPRO/libnx}"
