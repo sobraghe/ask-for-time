@@ -47,9 +47,9 @@ Ripeti il passo 2 per ogni telefono, poi riapri l'app con il pannello aperto.
 
 - **Bisogna chiedere prima che il tempo finisca.** Quando la console mostra la schermata di tempo scaduto non si può aprire nessuna app.
 - Se si apre l'app dalla schermata HOME, il gioco in corso si chiude: prima bisogna salvare.
-- Una richiesta ogni 10 minuti. Senza risposta, la richiesta scade dopo 3 ore.
+- Tre richieste al giorno (dalla 0.5.0), al massimo una ogni 10 minuti. L'app mostra quante ne restano. Ogni richiesta conta, sia che la risposta sia sì sia che sia no. Senza risposta, la richiesta scade dopo 3 ore.
 - L'app parla inglese, italiano, francese, tedesco, spagnolo, portoghese e olandese. Parte nella lingua della console; con **-** si cambia.
-- **Aggiornamenti** (ZR) cerca una versione nuova qui su GitHub, solo quando apri quella pagina. Il file viene controllato (dimensione e SHA-256) prima di sostituire quello vecchio. Con **Ricevi anche le beta** (Y) arrivano anche le versioni di prova, che possono avere difetti.
+- **Aggiornamenti** (ZR) cerca una versione nuova qui su GitHub. Dalla 0.5.0 l'app controlla anche all'apertura e ti avvisa se ce n'è una: scegli tu se aggiornare subito o più tardi. Il file viene controllato (dimensione e SHA-256) prima di sostituire quello vecchio. Con **Ricevi anche le beta** (Y) arrivano anche le versioni di prova, che possono avere difetti.
 
 ## Privacy
 

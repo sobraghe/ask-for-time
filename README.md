@@ -47,9 +47,9 @@ Repeat step 2 for every phone, then open the app again with the panel open.
 
 - **Ask before the time runs out.** When the console shows the time's up screen, no app can be opened.
 - Opening the app from the HOME menu closes the game that is running: save first.
-- One request every 10 minutes. A request without an answer expires after 3 hours.
+- Three requests a day (from 0.5.0), at most one every 10 minutes. The app shows how many are left. Every request counts, whether the answer is yes or no. A request without an answer expires after 3 hours.
 - The app speaks English, Italian, French, German, Spanish, Portuguese and Dutch. It starts in the console's language; press **-** to change it.
-- **Updates** (ZR) looks for a new version here on GitHub, only when you open that page. The file is checked (size and SHA-256) before it replaces the old one. Turn on **Include betas** (Y) there to also receive test versions, which may have bugs.
+- **Updates** (ZR) looks for a new version here on GitHub. From 0.5.0 the app also checks when it opens and tells you if there is one: you choose whether to update now or later. The file is checked (size and SHA-256) before it replaces the old one. Turn on **Include betas** (Y) there to also receive test versions, which may have bugs.
 
 ## Privacy
 
