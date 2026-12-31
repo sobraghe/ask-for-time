@@ -3,9 +3,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 // Aggiornamenti da GitHub. updates.txt, nel repository, elenca una versione per canale:
-//   stable 0.4.0 390000 <sha256>
-//   beta   0.5.0 395000 <sha256>
-typedef struct { bool c_e; int v[3]; char testo[16]; size_t dim; u8 sha[32]; } Versione;
+//   stable  0.5.0        390000 <sha256>
+//   preview 0.6.0-beta.1 395000 <sha256>
+// Le beta di una versione si chiamano X.Y.Z-beta.N e vengono prima di X.Y.Z. Il loro canale e' "preview" perche' le app
+// fino alla 0.4.1 leggono solo numeri X.Y.Z: ignorano un canale sconosciuto, ma con "beta" rifiuterebbero tutto l'elenco.
+typedef struct { bool c_e; int v[4]; char testo[20]; size_t dim; u8 sha[32]; } Versione;
 typedef struct { Versione stabile, beta; } Elenco;
 typedef enum { AGG_OK, AGG_SENZA_RETE, AGG_SERVER, AGG_ELENCO, AGG_FILE, AGG_SCRIVI, AGG_VUOTO } EsitoAgg;
 #define FILE_ELENCO "https://raw.githubusercontent.com/sobraghe/ask-for-time/main/updates.txt"
