@@ -1,5 +1,3 @@
-> **Private draft, not published yet.** Waiting for PlayGuard 1.5.0, together with the panel.
-
 # Ask for Time
 
 *[Leggi in italiano](README.it.md)*
@@ -34,8 +32,8 @@ The three parts talk through your MQTT broker. The console encrypts the notifica
 ## Requirements
 
 - Nintendo Switch with [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)
-- PlayGuard 1.4.0 or later with remote access working. Tested on 1.4.0 and on a development build of 1.5.0 [TO CHECK: 1.5.0]. With 1.4.0 the link must not use TLS
-- The parental control panel, version [TO CHECK] or later
+- PlayGuard 1.4.0 or later with remote access working. Tested on 1.4.0 and on a development build of the next version. With 1.4.0 the link must not use TLS
+- The parental control panel, version 1.0.0 or later
 
 ## Install
 
@@ -51,7 +49,7 @@ Repeat step 2 for every phone, then open the app again with the panel open.
 - Opening the app from the HOME menu closes the game that is running: save first.
 - One request every 10 minutes. A request without an answer expires after 3 hours.
 - The app speaks English, Italian, French, German, Spanish, Portuguese and Dutch. It starts in the console's language; press **-** to change it.
-- **Updates** (ZR) looks for a new version here on GitHub, only when you open that page. The file is checked (size and SHA-256) before it replaces the old one.
+- **Updates** (ZR) looks for a new version here on GitHub, only when you open that page. The file is checked (size and SHA-256) before it replaces the old one. Turn on **Include betas** (Y) there to also receive test versions, which may have bugs.
 
 ## Privacy
 
@@ -69,6 +67,12 @@ The release files were built with a toolchain assembled from the official newlib
 ## Disclaimer
 
 Use it at your own risk. This is an independent project, not affiliated with Nintendo and not made or endorsed by PlayGuard's author. Please report its problems here, not to PlayGuard.
+
+## Problems and ideas
+
+This is a young project, tried so far on two consoles. If something does not work or you have a suggestion, open an [issue](https://github.com/sobraghe/ask-for-time/issues). **Never attach `notify.txt` or `link.conf`**: they hold keys and tokens.
+
+Changes come out first as a beta (marked *Pre-release*) and become a normal release once tested. A request like this one is also among [the ideas on PlayGuard's roadmap](https://github.com/boreale-labs/PlayGuard/issues/947).
 
 ## License and credits
 

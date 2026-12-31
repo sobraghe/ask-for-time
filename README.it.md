@@ -1,5 +1,3 @@
-> **Bozza privata, non ancora pubblicata.** Aspetta PlayGuard 1.5.0, insieme al pannello.
-
 # Ask for Time
 
 *[Read in English](README.md)*
@@ -34,8 +32,8 @@ Le tre parti si parlano attraverso il tuo broker MQTT. La notifica, invece, la m
 ## Che cosa serve
 
 - Nintendo Switch con [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere)
-- PlayGuard 1.4.0 o successivo con l'accesso remoto funzionante. Provato con la 1.4.0 e con una versione di sviluppo della 1.5.0 [DA VERIFICARE: 1.5.0]. Con la 1.4.0 il collegamento non deve usare TLS
-- Il pannello di controllo parentale, dalla versione [DA VERIFICARE]
+- PlayGuard 1.4.0 o successivo con l'accesso remoto funzionante. Provato con la 1.4.0 e con una versione di sviluppo della prossima. Con la 1.4.0 il collegamento non deve usare TLS
+- Il pannello di controllo parentale, dalla versione 1.0.0
 
 ## Installazione
 
@@ -51,7 +49,7 @@ Ripeti il passo 2 per ogni telefono, poi riapri l'app con il pannello aperto.
 - Se si apre l'app dalla schermata HOME, il gioco in corso si chiude: prima bisogna salvare.
 - Una richiesta ogni 10 minuti. Senza risposta, la richiesta scade dopo 3 ore.
 - L'app parla inglese, italiano, francese, tedesco, spagnolo, portoghese e olandese. Parte nella lingua della console; con **-** si cambia.
-- **Aggiornamenti** (ZR) cerca una versione nuova qui su GitHub, solo quando apri quella pagina. Il file viene controllato (dimensione e SHA-256) prima di sostituire quello vecchio.
+- **Aggiornamenti** (ZR) cerca una versione nuova qui su GitHub, solo quando apri quella pagina. Il file viene controllato (dimensione e SHA-256) prima di sostituire quello vecchio. Con **Ricevi anche le beta** (Y) arrivano anche le versioni di prova, che possono avere difetti.
 
 ## Privacy
 
@@ -69,6 +67,12 @@ I file delle versioni pubblicate sono fatti con strumenti assemblati dai sorgent
 ## Avvertenza
 
 Usalo a tuo rischio. È un progetto indipendente, non affiliato a Nintendo e non realizzato né approvato dall'autore di PlayGuard. Segnala qui i suoi problemi, non a PlayGuard.
+
+## Problemi e idee
+
+È un progetto giovane, provato finora su due console. Se qualcosa non funziona o hai un suggerimento, apri una [segnalazione](https://github.com/sobraghe/ask-for-time/issues). **Non allegare mai `notify.txt` o `link.conf`**: contengono chiavi e token.
+
+Le modifiche escono prima come beta (segnate *Pre-release*) e diventano release normali dopo la prova. Una richiesta come questa è anche tra [le idee nella roadmap di PlayGuard](https://github.com/boreale-labs/PlayGuard/issues/947).
 
 ## Licenza e crediti
 
