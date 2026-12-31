@@ -1,2 +1,5 @@
 # Read by the app: channel, version, size and SHA-256 of Ask-for-Time.nro in that release.
+# stable: X.Y.Z. preview: betas, X.Y.Z-beta.N. beta: only for the apps up to 0.4.1, which read plain X.Y.Z numbers.
 stable 0.4.1 443409 9b1181456b126a9cc75650187bbe66fdaed6e5463d01de0a6b2b0bad72202f8e
+beta 0.4.2 443409 1f18d2b34616bac713864f51cbbb1eb2edd3d8abbf5e0bb4a82303d371562bad
+preview 0.5.0-beta.1 447505 ec360143ccfbd158e1ce5c22337729801606bb5d6d2ee05be17836618c8769ba
