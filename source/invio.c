@@ -100,7 +100,10 @@ static bool firma(char* o, size_t cap, const Conf* c, const char* host, s64 ora)
 // "Date: Wed, 30 Dec 2026 16:05:00 GMT": l'ora del server, se quella della console e' sbagliata
 static s64 data_http(const char* testa) {
     const char* p = strcasestr(testa, "\r\ndate:"); int g, a, h, m, s; char me[4]; static const char mesi[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-    if (!p || !(p = strchr(p, ',')) || sscanf(p + 1, "%d %3s %d %d:%d:%d", &g, me, &a, &h, &m, &s) != 6) return 0;
+    // "Thu, 31 Dec 2026 10:20:30 GMT", senza sscanf che da sola peserebbe circa 40 KB
+    if (!p || !(p = strchr(p, ',')) || strnlen(p, 27) < 22 || p[1] != ' ') return 0;
+    g = atoi(p + 2); memcpy(me, p + 5, 3); me[3] = 0; a = atoi(p + 9); h = atoi(p + 14); m = atoi(p + 17); s = atoi(p + 20);
+    if (p[4] != ' ' || p[8] != ' ' || p[13] != ' ' || p[16] != ':' || p[19] != ':') return 0;
     const char* q = strstr(mesi, me); if (!q || a < 2024 || a > 2100) return 0;
     int mm = (int)(q - mesi) / 3 + 1; int y = a - (mm <= 2), era = y / 400, yoe = y - era * 400, doy = (153 * (mm + (mm > 2 ? -3 : 9)) + 2) / 5 + g - 1, doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     return ((s64)era * 146097 + doe - 719468) * 86400 + h * 3600 + m * 60 + s;

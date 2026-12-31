@@ -70,6 +70,8 @@ static bool leggi_file(const char* nome, char* t, size_t cap) {
     char p[80]; snprintf(p, sizeof p, CARTELLA "/%s", nome); FILE* f = fopen(p, "rb"); t[0] = 0; if (!f) return false;
     size_t n = fread(t, 1, cap - 1, f); fclose(f); t[n] = 0; return true;
 }
+// Il prossimo numero del testo. Al posto di sscanf, che da sola peserebbe circa 40 KB.
+static bool numero(char** s, long long* n) { char* f; *n = strtoll(*s, &f, 10); if (f == *s) return false; *s = f; return true; }
 static bool salva_richiesta(void) { char t[80]; snprintf(t, sizeof t, "%s %d %lld %d\n", g_r.id, g_r.minuti, (long long)g_r.quando, g_r.esito); return scrivi_file("last.txt", t); }
 // La versione nuova si scrive accanto, si rilegge e solo allora prende il posto di quella vecchia.
 static char g_nro[200] = "/switch/Ask-for-Time/Ask-for-Time.nro";
@@ -101,8 +103,11 @@ static void carica(void) {
     static char t[CONF_MAX + 1];
     if (leggi_file("notify.txt", t, sizeof t) && conf_leggi(&g_c, t)) snprintf(g_chiave, sizeof g_chiave, "%08x", impronta(t, strlen(t)));
     long long q = 0;
-    if (!leggi_file("last.txt", t, sizeof t) || sscanf(t, "%11s %d %lld %d", g_r.id, &g_r.minuti, &q, &g_r.esito) != 4) memset(&g_r, 0, sizeof g_r); else g_r.quando = q;
-    if (!leggi_file("today.txt", t, sizeof t) || sscanf(t, "%d %d", &g_giorno, &g_fatte) != 2 || g_fatte < 0) g_giorno = g_fatte = 0;
+    char* s; long long a, b;
+    if (leggi_file("last.txt", t, sizeof t) && (s = strchr(t, ' ')) && s > t && (size_t)(s - t) < sizeof g_r.id && numero(&s, &a) && numero(&s, &q) && numero(&s, &b)) {
+        memcpy(g_r.id, t, strcspn(t, " ")); g_r.id[strcspn(t, " ")] = 0; g_r.minuti = (int)a; g_r.quando = q; g_r.esito = (int)b;
+    } else memset(&g_r, 0, sizeof g_r);
+    s = t; if (leggi_file("today.txt", t, sizeof t) && numero(&s, &a) && numero(&s, &b) && b >= 0) { g_giorno = (int)a; g_fatte = b > MASSIMO ? MASSIMO : (int)b; } else g_giorno = g_fatte = 0;
 }
 static s64 passati(void) { s64 d = ora_adesso() - g_r.quando; return !g_r.id[0] || d < 0 ? SCADE_S : d; }   // orologio tornato indietro: non blocca
 static int minuti_da_aspettare(void) { s64 d = passati(); return d >= ATTESA_S ? 0 : (int)((ATTESA_S - d + 59) / 60); }
@@ -342,7 +347,7 @@ static Pagina scegli(void) {
 
 // "Più tardi" vale un giorno per quella versione. Una versione ancora piu' nuova si propone subito.
 static bool rimandata(const Versione* v) {
-    char t[64], n[20]; long long q = 0; if (!leggi_file("later.txt", t, sizeof t) || sscanf(t, "%19s %lld", n, &q) != 2 || strcmp(n, v->testo)) return false;
+    char t[64]; size_t n = strlen(v->testo); char* s = t + n; long long q; if (!leggi_file("later.txt", t, sizeof t) || strncmp(t, v->testo, n) || *s != ' ' || !numero(&s, &q)) return false;
     s64 d = ora_adesso() - q; return d >= 0 && d < 24 * 3600;
 }
 static void rimanda(const Versione* v) { char t[64]; snprintf(t, sizeof t, "%s %lld\n", v->testo, (long long)ora_adesso()); scrivi_file("later.txt", t); }
