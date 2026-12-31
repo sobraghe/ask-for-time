@@ -40,6 +40,11 @@ int __attribute__((noinline)) tema_console(void) {
     Result rc = setsysGetColorSetId(&c); setsysExit(); return R_SUCCEEDED(rc) && c == ColorSetId_Light ? 0 : 1;
 }
 s64 __attribute__((noinline)) ora_adesso(void) { return ora_di_rete(); }
+// Minuti dalla mezzanotte, con il fuso orario della console; -1 se non si sa.
+int __attribute__((noinline)) ora_locale(s64 t) {
+    TimeCalendarTime c = { 0 }; TimeCalendarAdditionalInfo i;
+    return t > 0 && R_SUCCEEDED(timeToCalendarTimeWithMyRule((u64)t, &c, &i)) ? c.hour * 60 + c.minute : -1;
+}
 u32 __attribute__((noinline)) a_caso(void) { return (u32)randomGet64(); }
 void __attribute__((noinline)) pausa(int ms) { svcSleepThread(ms * 1000000ll); }
 
@@ -219,7 +224,11 @@ static void disegna(Pagina p) {
         b[0] = 0; if (m) snprintf(b, sizeof b, T(ANCORA), m); else if (g_fallita) snprintf(b, sizeof b, "%s", T(NON_INVIATA)); else if (g_scaduta) snprintf(b, sizeof b, "%s", T(SCADUTA));
         if (b[0]) riga_adatta(60, 572, 1160, 26, 16, g_t->giallo, true, b, 0);
     } else if (p == ATTESA) {
-        snprintf(b, sizeof b, T(CHIESTI), a); avviso(IC_ORA, g_t->tinta, T(INVIATA), b, T(ASPETTO), g_nota_ok ? T(CHIUDI) : g_c.n ? T(NOTIFICA_NO) : T(SENZA_NOTIFICA));
+        // Fino a quando vale la richiesta, cosi' il bambino sa quando puo' riprovare.
+        char h[16], u[160], d[360]; int o = ora_locale(g_r.quando + SCADE_S); u[0] = 0;
+        if (o >= 0) { snprintf(h, sizeof h, "%02d:%02d", o / 60, o % 60); u[0] = ' '; snprintf(u + 1, sizeof u - 1, T(VALE), h); }
+        snprintf(d, sizeof d, "%s%s", g_nota_ok ? T(CHIUDI) : g_c.n ? T(NOTIFICA_NO) : T(SENZA_NOTIFICA), u);
+        snprintf(b, sizeof b, T(CHIESTI), a); avviso(IC_ORA, g_t->tinta, T(INVIATA), b, T(ASPETTO), d);
     } else if (p == RISPOSTA) {
         snprintf(b, sizeof b, T(SI2), a);
         char c[40], d[200]; quanto(g_chiesti, c, sizeof c); snprintf(d, sizeof d, T(CHIESTI), c);
