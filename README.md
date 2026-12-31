@@ -72,7 +72,7 @@ Use it at your own risk. This is an independent project, not affiliated with Nin
 
 This is a young project, tried so far on two consoles. If something does not work or you have a suggestion, open an [issue](https://github.com/sobraghe/ask-for-time/issues). **Never attach `notify.txt` or `link.conf`**: they hold keys and tokens.
 
-Changes come out first as a beta (marked *Pre-release*) and become a normal release once tested. A request like this one is also among [the ideas on PlayGuard's roadmap](https://github.com/boreale-labs/PlayGuard/issues/947).
+Changes come out first as a beta (marked *Pre-release*, for example `0.5.0-beta.1`) and become a normal release (`0.5.0`) once tested. A request like this one is also among [the ideas on PlayGuard's roadmap](https://github.com/boreale-labs/PlayGuard/issues/947).
 
 ## License and credits
 

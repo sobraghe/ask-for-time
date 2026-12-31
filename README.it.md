@@ -72,7 +72,7 @@ Usalo a tuo rischio. È un progetto indipendente, non affiliato a Nintendo e non
 
 È un progetto giovane, provato finora su due console. Se qualcosa non funziona o hai un suggerimento, apri una [segnalazione](https://github.com/sobraghe/ask-for-time/issues). **Non allegare mai `notify.txt` o `link.conf`**: contengono chiavi e token.
 
-Le modifiche escono prima come beta (segnate *Pre-release*) e diventano release normali dopo la prova. Una richiesta come questa è anche tra [le idee nella roadmap di PlayGuard](https://github.com/boreale-labs/PlayGuard/issues/947).
+Le modifiche escono prima come beta (segnate *Pre-release*, per esempio `0.5.0-beta.1`) e diventano release normali (`0.5.0`) dopo la prova. Una richiesta come questa è anche tra [le idee nella roadmap di PlayGuard](https://github.com/boreale-labs/PlayGuard/issues/947).
 
 ## Licenza e crediti
 

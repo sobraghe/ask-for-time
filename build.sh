@@ -3,7 +3,7 @@
 # Needs devkitPro (devkitA64, libnx, switch-tools), python3 and zip. Every NX_* variable can be overridden.
 set -e
 cd "$(dirname "$0")"; ROOT=$PWD; OUT=$ROOT/build; TMP=$OUT/tmp; mkdir -p "$TMP"
-VERSION=0.4.1; AUTHOR=sobraghe; NAME=Ask-for-Time
+VERSION=0.4.2; AUTHOR=sobraghe; NAME=Ask-for-Time
 
 : "${DEVKITPRO:=/opt/devkitpro}"
 : "${NX_LIBNX:=$DEVKITPRO/libnx}"
@@ -23,4 +23,5 @@ $NX_LINK "$TMP/app.elf" $OBJ
 "$NX_TOOLS/elf2nro" "$TMP/app.elf" "$OUT/$NAME.nro" --icon="$ROOT/icon.jpg" --nacp="$TMP/app.nacp"
 mkdir -p "$TMP/sd/switch/$NAME"; cp "$OUT/$NAME.nro" "$TMP/sd/switch/$NAME/"
 (cd "$TMP/sd" && zip -qFSr "$OUT/$NAME.zip" switch)
-echo "stable $VERSION $(wc -c < "$OUT/$NAME.nro" | tr -d ' ') $(sha256sum "$OUT/$NAME.nro" | cut -d' ' -f1)"   # the line for updates.txt
+case $VERSION in *-beta.*) CHANNEL=preview;; *) CHANNEL=stable;; esac
+echo "$CHANNEL $VERSION $(wc -c < "$OUT/$NAME.nro" | tr -d ' ') $(sha256sum "$OUT/$NAME.nro" | cut -d' ' -f1)"   # the line for updates.txt
